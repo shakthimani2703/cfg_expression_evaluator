@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Errors · CFG Evaluator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body><header class="top"><div class="wrap">
+<a class="brand" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 6 6 22M14 6l8 16" stroke="#9cc3d1" stroke-width="2"/><circle cx="14" cy="6" r="4.5" fill="#ff2e7e"/><circle cx="6" cy="22" r="4.5" fill="#dff1f7"/><circle cx="22" cy="22" r="4.5" fill="#dff1f7"/></svg>CFG Evaluator</a>
+<nav class="nav" aria-label="Pages"><a href="index.html">Evaluator</a><a href="lexer.html">Lexer</a><a href="parser.html">Parser</a><a href="evaluation.html">Evaluation</a><a href="errors.html" aria-current="page">Errors</a><a href="grammar.html">Grammar</a><a href="tests.html">Tests</a></nav></div></header><main><section class="band head"><div class="wrap"><h1>Error handling with exact positions</h1><p class="lead">Every error carries its type, the position where it happened and a hint for fixing it. The caret points at the offending character, so the user never sees a vague “invalid input”.</p><form class="exprbar" id="exprForm" autocomplete="off"><label class="sr" for="expr">Expression</label>
+<input id="expr" spellcheck="false" autocapitalize="off" placeholder="e.g. 3 + 4 * (2 - 1)"><button class="btn">Evaluate</button></form>
+<div class="chips"><span>Broken examples</span><button type="button" class="chip" data-x="3 + * 4">3 + * 4</button><button type="button" class="chip" data-x="(1 + 2">(1 + 2</button><button type="button" class="chip" data-x="1 + 2)">1 + 2)</button><button type="button" class="chip" data-x="3 4">3 4</button><button type="button" class="chip" data-x="4 # 2">4 # 2</button><button type="button" class="chip" data-x="5 / 0">5 / 0</button><button type="button" class="chip" data-x="()">()</button></div></div></section><section class="band" style="padding-top:20px"><div class="wrap stackgap">
+<div id="report"></div>
+<div class="card"><h3>The three kinds of error</h3>
+<table class="stack"><thead><tr><th>Type</th><th>Raised by</th><th>When</th><th>Example</th></tr></thead><tbody>
+<tr><td><span class="tag">LexError</span></td><td>Lexer</td><td>A character is not in the alphabet, or a number is malformed</td><td><button class="chip" data-x="12 @ 3">12 @ 3</button></td></tr>
+<tr><td><span class="tag">SyntaxError</span></td><td>Parser</td><td>Tokens do not match any rule: missing operand or operator, unbalanced brackets, empty input</td><td><button class="chip" data-x="(4 + 5))">(4 + 5))</button></td></tr>
+<tr><td><span class="tag">MathError</span></td><td>Evaluator</td><td>The expression is valid but has no real value: division by zero, a negative base with a fractional power</td><td><button class="chip" data-x="(-8) ^ 0.5">(-8) ^ 0.5</button></td></tr>
+</tbody></table></div>
+<div class="grid2 even">
+<div class="card"><h3>How the position is found</h3><p>The lexer stores the index of the first character of every token. When the parser cannot match a token, it raises the error with that token's position, and the page prints that many spaces followed by <code>^</code> under the input.</p></div>
+<div class="card"><h3>Errors are caught early</h3><p>Lexical and syntax errors stop before evaluation, so no partial result is shown. A math error happens during evaluation, after the tree is built, and the <a href="evaluation.html">Evaluation page</a> shows exactly which step failed.</p></div>
+</div></div></section></main><script src="js/engine.js"></script><script src="js/ui.js"></script><script>{
+const rep=document.getElementById('report');
+UI.bar(src=>{const r=Engine.run(src);
+ rep.innerHTML=r.ok?`<div class="okbox"><span class="tag ok">No error</span> <span class="mono">${UI.esc(src)}</span> evaluates to <b>${UI.esc(Engine.fmt(r.value))}</b>. Try one of the broken examples above.</div>`:UI.errorBox(src,r.error);
+},'3 + * 4',{ignoreSaved:true});
+}</script></body></html>

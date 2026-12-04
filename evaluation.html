@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evaluation · CFG Evaluator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body><header class="top"><div class="wrap">
+<a class="brand" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 6 6 22M14 6l8 16" stroke="#9cc3d1" stroke-width="2"/><circle cx="14" cy="6" r="4.5" fill="#ff2e7e"/><circle cx="6" cy="22" r="4.5" fill="#dff1f7"/><circle cx="22" cy="22" r="4.5" fill="#dff1f7"/></svg>CFG Evaluator</a>
+<nav class="nav" aria-label="Pages"><a href="index.html">Evaluator</a><a href="lexer.html">Lexer</a><a href="parser.html">Parser</a><a href="evaluation.html" aria-current="page">Evaluation</a><a href="errors.html">Errors</a><a href="grammar.html">Grammar</a><a href="tests.html">Tests</a></nav></div></header><main><section class="band head"><div class="wrap"><h1>Evaluation: post-order walk of the tree</h1><p class="lead">Both children of an operator are evaluated before the operator itself. Step through the walk and watch each node turn green as its value is known.</p><form class="exprbar" id="exprForm" autocomplete="off"><label class="sr" for="expr">Expression</label>
+<input id="expr" spellcheck="false" autocapitalize="off" placeholder="e.g. 3 + 4 * (2 - 1)"><button class="btn">Evaluate</button></form>
+<div class="chips"><span>Try</span><button type="button" class="chip" data-x="3 + 4 * (2 - 1)">3 + 4 * (2 - 1)</button><button type="button" class="chip" data-x="2 ^ 3 ^ 2">2 ^ 3 ^ 2</button><button type="button" class="chip" data-x="-(2 + 3) * 4">-(2 + 3) * 4</button><button type="button" class="chip" data-x="(1 + 2) * (3 + 4) / 7">(1 + 2) * (3 + 4) / 7</button><button type="button" class="chip" data-x="6 / (3 - 3)">6 / (3 - 3)</button></div></div></section><style>.steps{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.steps li{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);font:16px "JetBrains Mono",monospace;cursor:pointer;background:var(--bg)}
+.steps li b{font-weight:700;white-space:nowrap}.steps li.todo{opacity:.45}
+.steps li.now{border-color:var(--pink);box-shadow:inset 0 0 0 2px var(--pink)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}</style>
+<section class="band" style="padding-top:20px"><div class="wrap grid2">
+<div class="card"><p class="label" id="stepLabel">Step</p><div class="result" id="cur">…</div>
+<div class="controls"><button class="btn ghost" id="first">Reset</button><button class="btn ghost" id="prev">Previous</button><button class="btn" id="next">Next</button><button class="btn ghost" id="play">Play</button></div>
+<p class="note">Left and right arrow keys also step. Click a step to jump to it.</p>
+<ol class="steps" id="steps"></ol><div id="errbox" style="margin-top:12px"></div></div>
+<div class="card"><h3>Tree during evaluation</h3><div class="treebox" id="tree"></div></div>
+</div></section></main><script src="js/engine.js"></script><script src="js/ui.js"></script><script>{
+const $=id=>document.getElementById(id);
+let r=null,idx=-1,timer=null;
+function render(){
+ if(!r)return;const st=r.steps,done=new Set(),vals=new Map();
+ st.forEach((s,i)=>{if(i<=idx){done.add(s.node.id);vals.set(s.node.id,s.value);}});
+ UI.drawTree($('tree'),r.ast,{done,values:vals,now:idx>=0&&st[idx]?st[idx].node.id:null});
+ $('steps').innerHTML=st.map((s,i)=>`<li data-i="${i}" class="${i===idx?'now':i>idx?'todo':''}"><span>${UI.esc(s.expr)}</span><b>= ${UI.esc(Engine.fmt(s.value))}</b></li>`).join('')||(r.ast?'<li>A single number: nothing to compute.</li>':'');
+ if(!r.ast){$('stepLabel').textContent='No tree';$('cur').textContent='—';}
+ else if(idx<0){$('stepLabel').textContent=`Ready · ${st.length} step${st.length===1?'':'s'}`;$('cur').textContent=r.ok&&!st.length?Engine.fmt(r.value):'Start';}
+ else{$('stepLabel').textContent=`Step ${idx+1} of ${st.length}${idx===st.length-1&&r.ok?' · final result':''}`;$('cur').textContent=Engine.fmt(st[idx].value);}
+ $('errbox').innerHTML=r.error&&(idx===st.length-1||!r.ast)?UI.errorBox(r.src,r.error):'';
+ $('prev').disabled=idx<0;$('next').disabled=idx>=st.length-1;
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play';}
+$('next').onclick=()=>{stop();if(r&&idx<r.steps.length-1){idx++;render();}};
+$('prev').onclick=()=>{stop();if(idx>=0){idx--;render();}};
+$('first').onclick=()=>{stop();idx=-1;render();};
+$('play').onclick=()=>{if(timer){stop();return;}if(r&&idx>=r.steps.length-1)idx=-1;$('play').textContent='Pause';
+ timer=setInterval(()=>{if(!r||idx>=r.steps.length-1){stop();return;}idx++;render();},900);};
+$('steps').onclick=e=>{const li=e.target.closest('li[data-i]');if(li){stop();idx=+li.dataset.i;render();}};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click();});
+UI.bar(src=>{stop();r=Engine.run(src);idx=-1;render();},'3 + 4 * (2 - 1)');
+}</script></body></html>

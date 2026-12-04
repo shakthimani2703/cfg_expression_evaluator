@@ -1,0 +1,12 @@
+{
+  "name": "cfg-expression-evaluator",
+  "version": "1.0.0",
+  "description": "CFG-based expression evaluator website",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

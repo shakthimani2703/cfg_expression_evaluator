@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tests · CFG Evaluator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body><header class="top"><div class="wrap">
+<a class="brand" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 6 6 22M14 6l8 16" stroke="#9cc3d1" stroke-width="2"/><circle cx="14" cy="6" r="4.5" fill="#ff2e7e"/><circle cx="6" cy="22" r="4.5" fill="#dff1f7"/><circle cx="22" cy="22" r="4.5" fill="#dff1f7"/></svg>CFG Evaluator</a>
+<nav class="nav" aria-label="Pages"><a href="index.html">Evaluator</a><a href="lexer.html">Lexer</a><a href="parser.html">Parser</a><a href="evaluation.html">Evaluation</a><a href="errors.html">Errors</a><a href="grammar.html">Grammar</a><a href="tests.html" aria-current="page">Tests</a></nav></div></header><main><section class="band head"><div class="wrap"><h1>Test suite</h1><p class="lead">Every case below is run through the real engine when the page loads. Numbers must match exactly; errors must have the right type and position.</p><form class="exprbar" id="exprForm" autocomplete="off"><label class="sr" for="expr">Expression</label>
+<input id="expr" spellcheck="false" autocapitalize="off" placeholder="e.g. 3 + 4 * (2 - 1)"><button class="btn">Evaluate</button></form>
+<div class="chips"><span>Check</span><button type="button" class="chip" data-x="3 + 4 * (2 - 1)">3 + 4 * (2 - 1)</button><button type="button" class="chip" data-x="2 ^ 3 ^ 2">2 ^ 3 ^ 2</button><button type="button" class="chip" data-x="1 / 3">1 / 3</button></div></div></section><style>.summary{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:baseline}.summary .result{margin:0}
+tr.fail td{background:var(--errbg)}</style>
+<section class="band" style="padding-top:20px"><div class="wrap stackgap">
+<div class="card summary"><div><p class="label">Passing</p><div class="result" id="score">…</div></div><p id="sumtext" style="margin:0"></p></div>
+<div class="card"><table class="stack"><thead><tr><th>Expression</th><th>What it checks</th><th>Expected</th><th>Got</th><th>Status</th></tr></thead><tbody id="tbody"></tbody></table></div>
+<div class="card"><h3>Your own expression</h3><div id="mine"></div></div>
+</div></section></main><script src="js/engine.js"></script><script src="js/ui.js"></script><script>{
+const CASES=[
+['3 + 4 * (2 - 1)',7,'Precedence with brackets'],['2 + 3 * 4',14,'* binds tighter than +'],
+['8 - 3 - 2',3,'Left associativity of −'],['16 / 4 / 2',2,'Left associativity of /'],
+['2 ^ 3 ^ 2',512,'Right associativity of ^'],['-(2 + 3)',-5,'Unary minus on a group'],
+['2 ^ -1',0.5,'Unary minus in an exponent'],['-2 ^ 2',4,'Unary minus binds tighter than ^'],
+['2 * (3 + 4) * 5',70,'Nested grouping'],['((7))',7,'Redundant brackets'],
+['1.5 * 4',6,'Decimals'],['10 / 4',2.5,'Non-integer division'],['--3',3,'Double unary minus'],
+['3 + * 4',['SyntaxError',4],'Missing operand'],['(1 + 2',['SyntaxError',6],'Unclosed bracket'],
+['1 + 2)',['SyntaxError',5],'Unmatched bracket'],['3 4',['SyntaxError',2],'Missing operator'],
+['',['SyntaxError',0],'Empty input'],['()',['SyntaxError',1],'Empty brackets'],
+['4 # 2',['LexError',2],'Unknown symbol'],['1..2',['LexError',0],'Malformed number'],
+['5 / 0',['MathError',2],'Division by zero'],['5 / (2 - 2)',['MathError',2],'Zero found after evaluation'],
+['(-8) ^ 0.5',['MathError',5],'No real result']];
+const show=x=>Array.isArray(x)?`${x[0]} @ ${x[1]}`:Engine.fmt(x);
+let pass=0;
+document.getElementById('tbody').innerHTML=CASES.map(([src,exp,what])=>{const r=Engine.run(src);
+ const got=r.ok?r.value:[r.error.type,r.error.pos];
+ const ok=Array.isArray(exp)?(!r.ok&&got[0]===exp[0]&&got[1]===exp[1]):(r.ok&&Math.abs(got-exp)<1e-9);
+ if(ok)pass++;
+ return `<tr class="${ok?'':'fail'}"><td><code>${UI.esc(src)||'(empty)'}</code></td><td>${UI.esc(what)}</td><td class="r">${UI.esc(show(exp))}</td><td class="r">${UI.esc(show(got))}</td><td><span class="tag ${ok?'ok':''}">${ok?'Pass':'Fail'}</span></td></tr>`;}).join('');
+document.getElementById('score').textContent=`${pass} / ${CASES.length}`;
+document.getElementById('sumtext').textContent=pass===CASES.length?'All cases pass: precedence, associativity, unary minus, decimals and all three error types behave as designed.':`${CASES.length-pass} case(s) failing — see the highlighted rows.`;
+const mine=document.getElementById('mine');
+UI.bar(src=>{const r=Engine.run(src);mine.innerHTML=r.ok?`<div class="okbox"><code>${UI.esc(src)}</code> = <b>${UI.esc(Engine.fmt(r.value))}</b> · grouped as <code>${UI.esc(Engine.toInfix(r.ast))}</code></div>`:UI.errorBox(src,r.error);},'3 + 4 * (2 - 1)');
+}</script></body></html>

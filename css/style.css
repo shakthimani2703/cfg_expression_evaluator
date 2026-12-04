@@ -1,0 +1,91 @@
+/* VOICE: precise and confident, a compiler textbook brought to life
+   IDEA: a theory notebook whose figure is the parse tree of your own expression
+   PICTURE: the live abstract syntax tree, drawn large beside the result
+   COLOUR and TYPE: ice ground, deep ink, one hot pink; Space Grotesk titles, Inter text, JetBrains Mono for code
+   LAYOUT: ink header with page links, the expression bar, then each page's working tool first */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--panel:light-dark(#f6fcfe,#0b3142);--line:light-dark(#aed2df,#1f5468);--muted:light-dark(#36586a,#9cc3d1);--pink:#ff2e7e;--pinkink:light-dark(#c4004f,#ff76a8);--ok:light-dark(#00754a,#3fd08e);--errbg:light-dark(#fff0f5,#2b1426)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.08;text-wrap:balance;margin:0 0 .45em}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.2vw,32px)}h3{font-size:19px;line-height:1.25}
+p{max-width:68ch;margin:0 0 1em}
+a{color:var(--pinkink)}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+code{overflow-wrap:anywhere}pre,.scroll{overflow-x:auto}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.note{font-size:13px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header */
+.top{background:#06222e;color:#dff1f7;border-bottom:1px solid #1f5468;z-index:5}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;padding:8px max(5vw,16px)}
+.brand{font:500 18px "Space Grotesk",sans-serif;color:#fff;text-decoration:none;display:flex;gap:10px;align-items:center;min-height:44px}
+.brand svg{width:28px;height:28px;flex:none}
+.nav{display:flex;gap:2px;overflow-x:auto;margin-left:auto;scrollbar-width:thin}
+.nav a{flex:none;color:#bfe0ea;text-decoration:none;padding:12px 12px;border-radius:8px;font-size:15px}
+.nav a:hover{background:#0f3a4b;color:#fff}
+.nav a[aria-current=page]{color:#fff;box-shadow:inset 0 -3px 0 var(--pink)}
+.nav a:focus-visible{outline:3px solid var(--pink);outline-offset:-3px}
+@media(min-width:901px){.top{position:sticky;top:0}}
+@media(max-width:900px){.nav{margin-left:0;width:100%}}
+
+/* page head + expression bar */
+.head{padding-bottom:8px}
+.head p.lead{color:var(--muted);font-size:17px}
+.exprbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.exprbar input{flex:1 1 280px;font:500 clamp(20px,2.6vw,26px)/1.2 "JetBrains Mono",monospace;padding:13px 16px;border:2px solid var(--ink);border-radius:12px;background:var(--panel);color:var(--ink)}
+.exprbar input:focus{outline:3px solid var(--pink);outline-offset:2px}
+.btn{font:500 17px "Space Grotesk",sans-serif;min-height:48px;padding:0 22px;border-radius:12px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.chips>span{font-size:14px;color:var(--muted);margin-right:4px}
+.chip{font:14px "JetBrains Mono",monospace;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.chip:hover{border-color:var(--pink)}
+
+/* layout pieces */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.5vw,28px)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:start}
+.grid2.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:860px){.grid2,.grid2.even{grid-template-columns:minmax(0,1fr)}}
+.stackgap>*+*{margin-top:24px}
+.result{font:500 clamp(48px,8vw,92px)/1 "Space Grotesk",sans-serif;overflow-wrap:anywhere;margin:4px 0 14px}
+.label{font-size:14px;color:var(--muted);margin:0 0 4px}
+
+/* tree */
+.treebox{overflow:auto;min-height:240px;display:flex;padding:4px}
+.treebox svg{margin:auto;flex:none}
+.tree line{stroke:var(--line);stroke-width:2.5}
+.tree circle{fill:var(--panel);stroke:var(--pink);stroke-width:2.5;transition:opacity .25s,stroke-width .25s}
+.tree .op circle{fill:var(--ink);stroke:var(--ink)}
+.tree text{font:500 17px "Space Grotesk",sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.tree .op text{fill:var(--bg)}
+.tree .todo{opacity:.35}
+.tree .done circle{fill:var(--ok);stroke:var(--ok)}
+.tree .done text{fill:#fff}
+.tree .now circle{stroke:var(--pink);stroke-width:6}
+.tree text.val{font:600 13px "JetBrains Mono",monospace;fill:var(--pinkink);paint-order:stroke;stroke:var(--panel);stroke-width:5px}
+
+/* errors */
+.err{border:2px solid var(--pink);border-radius:14px;padding:16px 18px;background:var(--errbg)}
+.errhead{margin:0}
+.errpre{margin:12px 0;font-size:clamp(16px,2vw,20px);line-height:1.3}
+.caret{color:var(--pinkink);font-weight:700}
+.hint{margin:0;color:var(--muted)}
+.tag{display:inline-block;font:600 13px Inter,sans-serif;padding:3px 10px;border-radius:999px;background:var(--pink);color:#fff;white-space:nowrap}
+.tag.ok{background:var(--ok)}
+.okbox{border:2px solid var(--ok);border-radius:14px;padding:16px 18px}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--muted)}
+.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td code{font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+
